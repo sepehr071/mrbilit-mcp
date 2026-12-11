@@ -22,8 +22,9 @@ async def test_mb_flight_price_calendar(client):
 async def test_mb_flight_fare_details(client):
     args = {"origin": "THR", "destination": "MHD", "date": days(16)}
     flights = (await call(client, "mb_search_flights", args))["flights"]
-    pick = next((f for f in flights if f["baggage_to_confirm"]), flights[0])
+    assert flights
+    pick = next((f for f in flights if f.get("baggage_to_confirm")), flights[0])
     data = await call(client, "mb_flight_fare_details", {**args, "flight_id": pick["flight_id"]})
-    fare = data["fares"][0]
-    assert fare["price_toman"]["adult"] == pick["price_toman"] and fare["rules"]
+    # Search previews the cheapest fare. Details keep the provider's order.
+    assert any(fare["price_toman"].get("adult") == pick["price_toman"] and fare.get("rules") for fare in data["fares"])
     assert data["segments"][0]["legs"][0]["flight"] == pick["segments"][0]["flights"][0]
